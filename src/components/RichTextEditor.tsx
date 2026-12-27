@@ -106,7 +106,7 @@ function replaceTypedArrow(editor: HTMLDivElement): void {
 
   const textNode = range.endContainer as Text
   const offset = range.endOffset
-  if (offset < 2 || textNode.data.slice(offset - 2, offset) !== '>>') return
+  if (offset < 2 || textNode.data.slice(offset - 2, offset) !== '->') return
 
   textNode.replaceData(offset - 2, 2, '→')
   range.setStart(textNode, offset - 1)

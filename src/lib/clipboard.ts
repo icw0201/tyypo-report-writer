@@ -1,4 +1,5 @@
 import type { ReportMeta, ReportRow } from '../types'
+import { READING_DATE_LABEL, SOURCE_LABELS } from './reportMeta'
 import { escapeHtml } from './template'
 
 const HIGHLIGHT_COLOR = '#DCE8FF'
@@ -50,9 +51,11 @@ export function createTablePayload(
     '이 표는 오타탈자 제보 작성기(tyypo-report-writer)를 사용해 작성되었습니다.'
   const metadata = [
     ['작품명', workTitle ? `『${workTitle}』` : ''],
-    ['열람 플랫폼', reportMeta.platform],
-    ['열람 일자', formatReadingDate(reportMeta)],
+    [SOURCE_LABELS[reportMeta.source], reportMeta[reportMeta.source]],
   ]
+  if (reportMeta.source === 'platform') {
+    metadata.push([READING_DATE_LABEL, formatReadingDate(reportMeta)])
+  }
 
   const plainLines = [
     ...metadata.map(([label, value]) => `${label}\t${value}`),
@@ -72,7 +75,7 @@ export function createTablePayload(
 
   const baseCell =
     "border:1px solid #94a3b8;padding:8px 10px;vertical-align:top;white-space:pre-wrap;font-family:Arial,'Malgun Gothic',sans-serif;font-size:14px;line-height:1.5;color:#1f2937"
-  const labelCell = `${baseCell};background-color:#eef4ff;font-weight:700;width:120px`
+  const labelCell = `${baseCell};background-color:#eef4ff;font-weight:700;width:180px`
   const headerCell = `${baseCell};background-color:#6196f7;color:#ffffff;font-weight:700;text-align:center`
   const numberCell = `${baseCell};padding:8px 2px;text-align:center;width:40px;min-width:40px;max-width:40px;box-sizing:border-box`
   const numberHeaderCell = `${headerCell};padding:8px 2px;width:40px;min-width:40px;max-width:40px;box-sizing:border-box;white-space:nowrap`
@@ -82,7 +85,7 @@ export function createTablePayload(
       ([label, value]) =>
         `<tr><td colspan="4" style="padding:0;border:0">` +
         `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;table-layout:fixed">` +
-        `<tr><td width="120" style="${labelCell}">${escapeHtml(label)}</td><td style="${baseCell}">${escapeHtml(value || '-')}</td></tr>` +
+        `<tr><td width="180" style="${labelCell}">${escapeHtml(label)}</td><td style="${baseCell}">${escapeHtml(value || '-')}</td></tr>` +
         `</table></td></tr>`,
     )
     .join('')

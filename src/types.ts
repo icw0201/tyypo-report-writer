@@ -7,7 +7,9 @@ export interface UserMeta {
 }
 
 export interface ReportMeta {
+  source: 'platform' | 'edition'
   platform: string
+  edition: string
   locationUnit: 'episode' | 'volume' | 'page' | 'percent' | 'custom'
   dateMode: 'calendar' | 'direct'
   startDate: string

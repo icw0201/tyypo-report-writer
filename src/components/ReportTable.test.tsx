@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReportMeta, ReportRow } from '../types'
+import { EMPTY_REPORT_META } from '../lib/reportMeta'
+import type { ReportRow } from '../types'
 import { ReportTable } from './ReportTable'
 
 function Harness() {
@@ -15,14 +16,7 @@ function Harness() {
       correctionType: 'none',
     },
   ])
-  const [meta, setMeta] = useState<ReportMeta>({
-    platform: '',
-    locationUnit: 'episode',
-    dateMode: 'calendar',
-    startDate: '',
-    endDate: '',
-    directDate: '',
-  })
+  const [meta, setMeta] = useState(EMPTY_REPORT_META)
   return (
     <ReportTable
       workTitle="푸른 밤"
@@ -107,6 +101,37 @@ describe('오탈자 표', () => {
     expect(startDate).toHaveValue('2026/09/05')
   })
 
+  it('판본을 선택하면 날짜 행을 남겨 두고 비활성화하며 각 항목의 값을 유지한다', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const platform = screen.getByRole('radio', { name: '열람 플랫폼' })
+    const edition = screen.getByRole('radio', { name: '판본' })
+    expect(platform).toBeChecked()
+    await user.click(screen.getByRole('combobox', { name: '열람 플랫폼' }))
+    await user.click(screen.getByRole('option', { name: '리디' }))
+    const start = screen.getByRole('textbox', { name: '열람 시작일' })
+    await user.type(start, '20260905')
+    await user.click(edition)
+
+    expect(screen.getByRole('rowheader', { name: '열람 일자(다운로드 일자)' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '달력' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '직접 입력' })).toBeDisabled()
+    for (const label of ['열람 시작일', '열람 종료일', '열람 시작일 달력', '열람 종료일 달력']) {
+      expect(screen.getByLabelText(label)).toBeDisabled()
+    }
+    await user.type(screen.getByRole('textbox', { name: '판본' }), '초판 2쇄')
+    await user.click(platform)
+    expect(screen.getByRole('combobox', { name: '열람 플랫폼' })).toHaveValue('리디')
+    expect(start).toBeEnabled()
+    expect(start).toHaveValue('2026/09/05')
+
+    await user.click(screen.getByRole('button', { name: '직접 입력' }))
+    const direct = screen.getByRole('textbox', { name: /일자.*직접 입력/ })
+    await user.click(edition)
+    expect(direct).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: '판본' })).toHaveValue('초판 2쇄')
+  })
+
   it('플랫폼 선택 목록을 입력창에 연결해 표시한다', async () => {
     const user = userEvent.setup()
     render(<Harness />)
@@ -155,9 +180,9 @@ describe('오탈자 표', () => {
     )
   })
 
-  it('꺾쇠 입력 안내를 작은따옴표로 표시한다', () => {
+  it('화살표 입력 안내를 작은따옴표로 표시한다', () => {
     render(<Harness />)
-    expect(screen.getByText(/'>>'를 입력하면/)).toBeInTheDocument()
+    expect(screen.getByText(/'->'를 입력하면 → 기호로 자동 변환됩니다/)).toBeInTheDocument()
   })
 
   it('수정 유형 추천을 선택하면 수정란 첫 줄에 입력한다', async () => {
