@@ -399,7 +399,15 @@ h2 {
   font-weight: 800;
 }
 
-.report-info-row input {
+.source-toggle {
+  gap: 16px;
+}
+
+.source-toggle label {
+  cursor: pointer;
+}
+
+.report-info-row input:where(:not([type="radio"])) {
   width: 100%;
   min-height: 36px;
   padding: 7px 9px;
@@ -471,6 +479,23 @@ h2 {
 
 .report-date-cell {
   gap: 10px;
+}
+
+.report-info-row[aria-disabled="true"] {
+  color: var(--muted);
+  background: #f8f9fb;
+}
+
+.report-info-row[aria-disabled="true"] .report-info-label,
+.report-info-row[aria-disabled="true"] :disabled {
+  color: var(--muted);
+  background: #eef0f3;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.report-date-cell .segmented {
+  flex-shrink: 0;
 }
 
 .report-date-cell .date-range {
@@ -578,6 +603,7 @@ h2 {
   font-weight: 700;
 }
 
+.source-toggle label,
 .header-unit-toggle label,
 .correction-types label {
   display: inline-flex;
@@ -586,6 +612,7 @@ h2 {
   white-space: nowrap;
 }
 
+.source-toggle input,
 .header-unit-toggle input,
 .correction-types input {
   width: 12px;
@@ -746,8 +773,12 @@ h2 {
 }
 
 .location-input {
+  field-sizing: content;
   width: 100%;
+  min-width: 0;
   min-height: 29px;
+  resize: vertical;
+  overflow-wrap: anywhere;
   padding: 4px 7px;
   border: 1px solid #d2dae6;
   border-radius: 6px;
@@ -757,6 +788,8 @@ h2 {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
+  min-width: 0;
 }
 
 .location-number span {

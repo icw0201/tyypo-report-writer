@@ -2,6 +2,7 @@ import { CalendarDays, ChevronDown, Plus, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { extractHighlightedText, richHtmlToPlainText } from '../lib/clipboard'
+import { READING_DATE_LABEL, SOURCE_LABELS } from '../lib/reportMeta'
 import { escapeHtml } from '../lib/template'
 import type { EditableColumn, ReportMeta, ReportRow } from '../types'
 import { FormattingToolbar, RichTextEditor } from './RichTextEditor'
@@ -23,6 +24,7 @@ export function ReportTable({
   rows,
   onRowsChange,
 }: ReportTableProps) {
+  const isEdition = reportMeta.source === 'edition'
   const activeEditor = useRef<HTMLDivElement | null>(null)
   const activatingGhost = useRef(false)
   const [suggestion, setSuggestion] = useState<{
@@ -86,7 +88,7 @@ export function ReportTable({
       { id, location: '', original: '', correction: '', correctionType: 'none' },
     ])
     requestAnimationFrame(() => {
-      const editor = document.querySelector<HTMLInputElement>(
+      const editor = document.querySelector<HTMLTextAreaElement>(
         `[data-cell="${id}-location"] .location-input`,
       )
       editor?.focus()
@@ -127,7 +129,7 @@ export function ReportTable({
 
       <p className="table-help">
         붙여넣기는 글자만 적용됩니다. Enter로 줄을 바꾸고, Tab으로 다음 칸으로 이동하세요.
-        Ctrl+B는 선택한 글자에 <mark>하늘색 형광펜</mark>을 적용합니다. '&gt;&gt;'를
+        Ctrl+B는 선택한 글자에 <mark>하늘색 형광펜</mark>을 적용합니다. '-&gt;'를
         입력하면 → 기호로 자동 변환됩니다.
       </p>
 
@@ -144,20 +146,41 @@ export function ReportTable({
             </div>
           </div>
           <div className="report-info-row" role="row">
-            <div className="report-info-label" role="rowheader">열람 플랫폼</div>
+            <div className="report-info-label source-toggle" role="rowheader">
+              {(['platform', 'edition'] as const).map((source) => (
+                <label key={source}>
+                  <input
+                    type="radio"
+                    name="report-source"
+                    checked={reportMeta.source === source}
+                    onChange={() => updateMeta('source', source)}
+                  />
+                  {SOURCE_LABELS[source]}
+                </label>
+              ))}
+            </div>
             <div role="cell">
-              <PlatformCombobox
-                value={reportMeta.platform}
-                onChange={(value) => updateMeta('platform', value)}
-              />
+              {isEdition ? (
+                <input
+                  aria-label={SOURCE_LABELS.edition}
+                  value={reportMeta.edition}
+                  onChange={(event) => updateMeta('edition', event.target.value)}
+                />
+              ) : (
+                <PlatformCombobox
+                  value={reportMeta.platform}
+                  onChange={(value) => updateMeta('platform', value)}
+                />
+              )}
             </div>
           </div>
-          <div className="report-info-row" role="row">
-            <div className="report-info-label" role="rowheader">열람 일자</div>
+          <div className="report-info-row" role="row" aria-disabled={isEdition}>
+            <div className="report-info-label" role="rowheader">{READING_DATE_LABEL}</div>
             <div className="report-date-cell" role="cell">
               <div className="segmented" aria-label="날짜 입력 방식">
                 <button
                   type="button"
+                  disabled={isEdition}
                   className={reportMeta.dateMode === 'calendar' ? 'is-active' : ''}
                   onClick={() => updateMeta('dateMode', 'calendar')}
                 >
@@ -166,6 +189,7 @@ export function ReportTable({
                 </button>
                 <button
                   type="button"
+                  disabled={isEdition}
                   className={reportMeta.dateMode === 'direct' ? 'is-active' : ''}
                   onClick={() => updateMeta('dateMode', 'direct')}
                 >
@@ -176,12 +200,14 @@ export function ReportTable({
                 <div className="date-range">
                   <DateInput
                     label="열람 시작일"
+                    disabled={isEdition}
                     value={reportMeta.startDate}
                     onChange={(value) => updateMeta('startDate', value)}
                   />
                   <span>~</span>
                   <DateInput
                     label="열람 종료일"
+                    disabled={isEdition}
                     value={reportMeta.endDate}
                     min={reportMeta.startDate}
                     onChange={(value) => updateMeta('endDate', value)}
@@ -189,8 +215,9 @@ export function ReportTable({
                 </div>
               ) : (
                 <input
+                  disabled={isEdition}
                   value={reportMeta.directDate}
-                  aria-label="열람 일자 직접 입력"
+                  aria-label={`${READING_DATE_LABEL} 직접 입력`}
                   onChange={(event) => updateMeta('directDate', event.target.value)}
                 />
               )}
@@ -273,8 +300,9 @@ export function ReportTable({
               </div>
               <div className="location-cell" role="cell" data-cell={`${row.id}-location`}>
                 <div className="location-number">
-                  <input
+                  <textarea
                     className="location-input"
+                    rows={1}
                     aria-label={`${index + 1}행 위치`}
                     value={row.location}
                     onChange={(event) =>
@@ -499,7 +527,7 @@ function PlatformCombobox({
     <div className="platform-combobox">
       <input
         role="combobox"
-        aria-label="열람 플랫폼"
+        aria-label={SOURCE_LABELS.platform}
         aria-expanded={open}
         aria-controls="platform-listbox"
         value={value}
@@ -573,11 +601,13 @@ function CorrectionTypePicker({
 
 function DateInput({
   label,
+  disabled,
   value,
   min,
   onChange,
 }: {
   label: string
+  disabled: boolean
   value: string
   min?: string
   onChange: (value: string) => void
@@ -585,6 +615,7 @@ function DateInput({
   return (
     <div className="slash-date-input">
       <input
+        disabled={disabled}
         value={value}
         inputMode="numeric"
         maxLength={10}
@@ -594,6 +625,7 @@ function DateInput({
       <CalendarDays size={15} aria-hidden="true" />
       <input
         className="native-date-picker"
+        disabled={disabled}
         type="date"
         aria-label={`${label} 달력`}
         value={toIsoDate(value)}

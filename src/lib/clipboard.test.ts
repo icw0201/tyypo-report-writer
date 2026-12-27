@@ -7,6 +7,7 @@ import {
   formatReadingDate,
   sanitizeRichHtml,
 } from './clipboard'
+import { EMPTY_REPORT_META } from './reportMeta'
 
 describe('클립보드 데이터', () => {
   it('위험한 태그와 붙여넣은 스타일을 제거한다', () => {
@@ -25,25 +26,42 @@ describe('클립보드 데이터', () => {
   it('단일 날짜와 기간을 구분한다', () => {
     expect(
       formatReadingDate({
-        platform: '',
-        locationUnit: 'episode',
-        dateMode: 'calendar',
+        ...EMPTY_REPORT_META,
         startDate: '2026/09/01',
         endDate: '2026/09/05',
-        directDate: '',
       }),
     ).toBe('2026/09/01 ~ 2026/09/05')
+  })
+
+  it('판본을 복사할 때 HTML과 일반 텍스트에서 플랫폼과 날짜 행을 모두 제외한다', () => {
+    const payload = createTablePayload(
+      '푸른 밤',
+      {
+        ...EMPTY_REPORT_META,
+        source: 'edition',
+        platform: '리디',
+        edition: '초판 2쇄',
+        startDate: '2026/09/01',
+      },
+      [],
+    )
+
+    expect(payload.plain).toContain('판본\t초판 2쇄\n\nnum')
+    expect(payload.html).toContain('>판본</td>')
+    expect(payload.html).toContain('>초판 2쇄</td>')
+    for (const content of [payload.plain, payload.html]) {
+      expect(content).not.toMatch(/열람 플랫폼|리디|열람 일자|다운로드 일자|2026\/09\/01/)
+    }
   })
 
   it('Gmail용 표와 TSV 대체 텍스트를 만든다', () => {
     const payload = createTablePayload(
       '푸른 밤',
       {
+        ...EMPTY_REPORT_META,
         platform: '리디',
-        locationUnit: 'episode',
+        edition: '초판 2쇄',
         dateMode: 'direct',
-        startDate: '',
-        endDate: '',
         directDate: '9월 1일',
       },
       [
@@ -66,6 +84,12 @@ describe('클립보드 데이터', () => {
     )
 
     expect(payload.plain).toContain('작품명\t『푸른 밤』')
+    expect(payload.plain).toContain('열람 플랫폼\t리디\n열람 일자(다운로드 일자)\t9월 1일')
+    expect(payload.html).toContain('>열람 플랫폼</td>')
+    expect(payload.html).toContain('>열람 일자(다운로드 일자)</td>')
+    expect(payload.html).toContain('>9월 1일</td>')
+    expect(payload.plain).not.toMatch(/판본|초판 2쇄/)
+    expect(payload.html).not.toMatch(/판본|초판 2쇄/)
     expect(payload.plain).toContain('num\t위치\t본문\t수정')
     expect(payload.plain).toContain('1\t12화\t됬다\t[띄어쓰기] 됐다')
     expect(payload.html).toContain('border-collapse:collapse')
@@ -106,11 +130,9 @@ describe('클립보드 데이터', () => {
     const payload = createTablePayload(
       '푸른 밤',
       {
+        ...EMPTY_REPORT_META,
         platform: '리디',
-        locationUnit: 'episode',
         dateMode: 'direct',
-        startDate: '',
-        endDate: '',
         directDate: '2026/09/05',
       },
       [

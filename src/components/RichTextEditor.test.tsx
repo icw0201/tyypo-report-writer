@@ -24,10 +24,13 @@ describe('서식 편집기', () => {
     expect(editor.innerHTML).toBe('한국어<div>입력</div>')
   })
 
-  it('연속된 꺾쇠 두 개를 화살표로 바꾼다', () => {
+  it.each([
+    ['내용->', '내용→'],
+    ['내용>>', '내용>>'],
+  ])('화살표 단축 입력: %s → %s', (input, expected) => {
     render(<RichTextEditor value="" onChange={() => undefined} label="화살표 편집기" />)
     const editor = screen.getByRole('textbox', { name: '화살표 편집기' })
-    const text = document.createTextNode('내용>>')
+    const text = document.createTextNode(input)
     editor.append(text)
     editor.focus()
     const range = document.createRange()
@@ -38,7 +41,8 @@ describe('서식 편집기', () => {
 
     fireEvent.input(editor)
 
-    expect(editor).toHaveTextContent('내용→')
+    expect(editor.textContent).toBe(expected)
+    expect(window.getSelection()?.anchorOffset).toBe(expected.length)
   })
 
   it('한글 조합이 끝난 마지막 글자를 상태에 반영한다', () => {

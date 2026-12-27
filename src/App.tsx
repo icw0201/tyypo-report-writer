@@ -12,6 +12,7 @@ import { ReportTable } from './components/ReportTable'
 import { RichTextEditor } from './components/RichTextEditor'
 import mustardPilIcon from './assets/머스타드필.png'
 import { createBodyPayload, createTablePayload, writeClipboard } from './lib/clipboard'
+import { EMPTY_REPORT_META } from './lib/reportMeta'
 import { clearUserMeta, loadUserMeta, saveUserMeta } from './lib/storage'
 import {
   createDefaultBody,
@@ -27,14 +28,7 @@ function App() {
   const [subjectEdited, setSubjectEdited] = useState(false)
   const [bodyEdited, setBodyEdited] = useState(false)
   const [rows, setRows] = useState<ReportRow[]>(() => [createEmptyRow()])
-  const [reportMeta, setReportMeta] = useState<ReportMeta>({
-    platform: '',
-    locationUnit: 'episode',
-    dateMode: 'calendar',
-    startDate: '',
-    endDate: '',
-    directDate: '',
-  })
+  const [reportMeta, setReportMeta] = useState<ReportMeta>(EMPTY_REPORT_META)
   const [copied, setCopied] = useState<'subject' | 'body' | 'table' | null>(null)
 
   useEffect(() => {
@@ -85,14 +79,7 @@ function App() {
     setSubjectEdited(false)
     setBodyEdited(false)
     setRows([createEmptyRow()])
-    setReportMeta({
-      platform: '',
-      locationUnit: 'episode',
-      dateMode: 'calendar',
-      startDate: '',
-      endDate: '',
-      directDate: '',
-    })
+    setReportMeta(EMPTY_REPORT_META)
   }
 
   return (
